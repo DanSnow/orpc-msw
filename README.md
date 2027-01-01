@@ -1,5 +1,8 @@
 # orpc-msw
 
+> [!IMPORTANT]
+> **Using oRPC v2?** Use the official [`@orpc/msw`](https://orpc.dev/docs/integrations/msw) instead. `orpc-msw` only supports oRPC v1 and will not be updated for v2. See [Migrating to `@orpc/msw`](#migrating-to-orpcmsw).
+
 A utility library for simplifying the mocking of [`@orpc/contract`](https://orpc.unnoq.com) procedures (specifically for OpenAPI-based `orpc` contracts) using [Mock Service Worker (MSW)](https://mswjs.io) for testing. This library is currently designed for OpenAPI `orpc` and does not support `orpc`'s `RPCHandler`.
 
 ## ✨ Features
@@ -77,6 +80,62 @@ if (import.meta.env.DEV) {
   worker.start();
 }
 ```
+
+## Migrating to `@orpc/msw`
+
+oRPC v2 ships its own MSW integration. It serves your mocks through a real oRPC handler, so it supports both `OpenAPIHandler` and `RPCHandler`, and adds `.error()`, `.loading()` and `.passthrough()`.
+
+First upgrade your contract with the [oRPC v1 to v2 guide](https://orpc.dev/docs/migrations/from-v1), then swap the packages (MSW v2.12.3 or later is required):
+
+```bash
+pnpm remove orpc-msw @orpc/openapi-client
+pnpm add -D @orpc/msw @orpc/openapi @orpc/server msw
+```
+
+If your app code still imports any of these packages, keep them in `dependencies`.
+
+**Before**
+
+```typescript
+import { createMSWUtilities } from "orpc-msw";
+
+const msw = createMSWUtilities({
+  router: myContract,
+  baseUrl: "http://localhost:3000/api",
+});
+```
+
+**After**
+
+```typescript
+import { createHTTPUtils } from "@orpc/msw";
+import { OpenAPIHandler } from "@orpc/openapi/fetch";
+
+const msw = createHTTPUtils(myContract, {
+  origin: "http://localhost:3000",
+  prefix: "/api",
+  handler: (router) => new OpenAPIHandler(router),
+});
+```
+
+Handlers that return data from a function stay the same:
+
+```typescript
+msw.greeter.handler(({ input }) => ({
+  message: `Hello, ${input.name}!`,
+}));
+```
+
+### What changes
+
+| `orpc-msw`                                         | `@orpc/msw`                                                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `createMSWUtilities({ router, baseUrl })`          | `createHTTPUtils(contract, { origin, prefix, handler })`                                            |
+| `.handler({ message: "Hi" })`                      | `.handler(() => ({ message: "Hi" }))`, static values must be wrapped in a function                  |
+| Return a `Response` or `HttpResponse` for an error | `.error("CODE")` for errors in your contract, or throw an `ORPCError`                               |
+| Return any other custom `Response`                 | Use MSW's own `http.get()`, `http.post()`, etc.                                                     |
+| `({ request }) => ...`                             | Set `context: ({ request }) => ({ request })` in the options, then read `context.request`           |
+| Mock data is not validated                         | Input and output are validated. Opt out with `disableInputValidation` and `disableOutputValidation` |
 
 ## 📚 Documentation
 
