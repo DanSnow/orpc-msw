@@ -88,11 +88,13 @@ oRPC v2 ships its own MSW integration. It serves your mocks through a real oRPC 
 First upgrade your contract with the [oRPC v1 to v2 guide](https://orpc.dev/docs/migrations/from-v1), then swap the packages (MSW v2.12.3 or later is required):
 
 ```bash
-pnpm remove orpc-msw @orpc/openapi-client
+pnpm remove orpc-msw
 pnpm add -D @orpc/msw @orpc/openapi @orpc/server msw
 ```
 
-If your app code still imports any of these packages, keep them in `dependencies`.
+If `@orpc/openapi-client` is still installed, remove it too. oRPC v2 merged it into `@orpc/openapi`.
+
+If your app code imports any of these packages, keep them in `dependencies`.
 
 **Before**
 
