@@ -34,7 +34,7 @@ jobs:
         with:
           path: .moon/cache
           key: ${{ runner.os }}-moon-docs
-      - run: moon run docs:build
+      - run: pnpm exec moon run docs:build
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
         if: github.ref == 'refs/heads/main'
